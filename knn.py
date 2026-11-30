@@ -1,8 +1,13 @@
-# Group: CO2
-# Student IDs: 100564727, 100564746, 100564744, 100564748
-# Assignment 001: a k-nearest neighbours classifier using standard libraries only.
+"""
+Hinger Project
+Coursework 001 for: CMP-7058A Artificial Intelligence
 
-"""A small k-NN implementation with the same fit/predict interface as sklearn."""
+Includes a handwritten k-nearest neighbours classifier
+for gesture classification
+
+@author: CO2 (100564748, 100564746, 100564744, and 100564727)
+@date:   25/11/2026
+"""
 
 import heapq
 import math
