@@ -4,7 +4,7 @@ Coursework 001 for: CMP-7058A Artificial Intelligence
 
 Includes a State class for Task 1
 
-@author: CO2 (100564748, 100564746, 100564746, and 100564746)
+@author: CO2 (100564748, 100564746, 100564744, and 100564727)
 @date:   25/11/2026
 """
 
@@ -25,6 +25,7 @@ class State:
         if any(type(cell) is not int or cell not in (0, 1)
                for row in grid for cell in row):
             raise ValueError("Each cell must be the integer 0 or 1.")
+        # Copy each row so a move cannot change the original grid.
         self.grid = [row[:] for row in grid]
 
     def __str__(self):
@@ -39,6 +40,7 @@ class State:
         """Convert A-Y into a row and column. Z is handled by the game."""
         if not isinstance(letter, str) or len(letter) != 1 or not "A" <= letter <= "Y":
             raise ValueError("A board move must be one uppercase letter A-Y.")
+        # Number the cells from A=0 to Y=24. Dividing by 5 gives the row and remainder gives the column.
         return divmod(ord(letter) - ord("A"), 5)
 
     @staticmethod
@@ -46,6 +48,7 @@ class State:
         for dr in (-1, 0, 1):
             for dc in (-1, 0, 1):
                 r, c = row + dr, column + dc
+                # Number the cells from A=0 to Y=24. Dividing by 5 gives the row and remainder gives the column.
                 if (dr or dc) and 0 <= r < 5 and 0 <= c < 5:
                     yield r, c
 
@@ -60,9 +63,11 @@ class State:
             for c in range(5):
                 if not self.grid[r][c] or (r, c) in visited:
                     continue
+                # Each occupied cell we reach here starts a new region.
                 regions += 1
                 stack = [(r, c)]
                 visited.add((r, c))
+                # Use depth-first search to visit every connected cell in this region.
                 while stack:
                     row, column = stack.pop()
                     for nr, nc in self.neighbours(row, column):
@@ -75,6 +80,7 @@ class State:
         row, column = self.position(letter)
         if not self.grid[row][column]:
             return False
+        # A cell is a hinger if removing it on a copy increases the number of regions.
         before = self.numRegions()
         trial = self.copy()
         trial.grid[row][column] = 0
@@ -88,6 +94,7 @@ class State:
         row, column = self.position(letter)
         if not self.grid[row][column]:
             raise ValueError(f"Cell {letter} is empty.")
+        # Each occupied neighbour costs one point. Removing a hinger earns a 100-point bonus.
         cost = sum(self.grid[r][c] for r, c in self.neighbours(row, column))
         bonus = 100 if self.is_hinger(letter) else 0
         self.grid[row][column] = 0
@@ -107,6 +114,7 @@ def tester():
     print(sa)
     assert sa.numRegions() == 2
     assert len(sa.legal_moves()) == 11
+    # Removing Y keeps the region count at two. Removing M next increases it to three.
     assert sa.move("Y") == (2, 0)
     assert sa.numRegions() == 2
     assert sa.is_hinger("M")

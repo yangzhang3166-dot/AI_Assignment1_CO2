@@ -55,25 +55,29 @@ class Agent:
             child = state.copy()
             cost, bonus = child.move(letter)
             children.append((letter, child, bonus - cost))
+        # Try moves with a higher immediate gain first. Break ties alphabetically.
         children.sort(key=lambda item: (-item[2], item[0]))
         return children
 
     def _search(self, state, depth, turn, difference, alpha, beta, pruning):
         self.nodes_visited += 1
+        # At the depth limit or the end of the game, return the current score difference.
         if depth == 0 or not state.legal_moves():
-
             return difference
         value = -math.inf if turn == 1 else math.inf
         for _, child, reward in self._children(state):
+            # Add our gain and subtract the opponent's gain to keep the score from our point of view.
             result = self._search(child, depth - 1, -turn,
                                   difference + turn * reward,
                                   alpha, beta, pruning)
+            # We choose the highest score difference. The opponent chooses the lowest.
             if turn == 1:
                 value = max(value, result)
                 alpha = max(alpha, value)
             else:
                 value = min(value, result)
                 beta = min(beta, value)
+            # Stop when the remaining moves cannot improve the choice at an earlier node.
             if pruning and alpha >= beta:
                 break
         return value
@@ -113,6 +117,7 @@ class Agent:
         for _ in range(self.mcts_iterations):
             node = root
 
+            # Selection: balance the average score for the player to move with exploration of less visited moves.
             while not node.untried and node.children:
                 node = max(
                     node.children,
@@ -121,6 +126,8 @@ class Agent:
                         + math.sqrt(2 * math.log(child.parent.visits) / child.visits)
                     ),
                 )
+
+            # Expansion: pick one untried move and add its child to the tree.
             if node.untried:
                 letter = rng.choice(node.untried)
                 node.untried.remove(letter)
@@ -132,6 +139,7 @@ class Agent:
                 node.children.append(child)
                 node = child
 
+            # Simulation: play random moves on a copy until the game ends.
             rollout = node.state.copy()
             difference, turn = node.difference, node.turn
             moves = rollout.legal_moves()
@@ -143,11 +151,14 @@ class Agent:
                 moves = rollout.legal_moves()
 
             result = difference / 1000.0
+
+            # Backpropagation: pass the scaled result back to the root and count one visit at each node.
             while node is not None:
                 node.visits += 1
                 node.total += result
                 node = node.parent
             self.nodes_visited += 1
+        # Choose the most visited move. If visits are tied, choose the higher average score.
         best = max(root.children,
                    key=lambda child: (child.visits, child.total / child.visits))
         self.last_value = 1000.0 * best.total / best.visits
