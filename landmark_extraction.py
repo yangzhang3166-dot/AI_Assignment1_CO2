@@ -144,9 +144,10 @@ def extract_dataset(records, output, model_path):
     failed = 0
     with LandmarkExtractor(model_path) as extractor, output.open("w", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["filename", "student_id", "label", "image_sha256", "detected"]
+        writer.writerow(["filename", "split", "student_id", "label", "image_sha256", "detected"]
                         + LANDMARK_COLUMNS)
         for index, (path, student, sign) in enumerate(records, 1):
+            split = path.parent.parent.name
             vector = extractor.extract_file(path)
             detected = vector is not None
             if not detected:
@@ -154,7 +155,7 @@ def extract_dataset(records, output, model_path):
                 vector = [0.0] * 63
                 print(f"No hand detected: {path.name}")
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            writer.writerow([f"{sign}/{path.name}", student, sign, digest, int(detected)] + vector)
+            writer.writerow([f"{split}/{sign}/{path.name}", split, student, sign, digest, int(detected)] + vector)
             if index % 100 == 0:
                 print(f"Processed {index}/{len(records)} images")
     print(f"Saved {len(records)} rows to {output}; failed detections: {failed}")
@@ -163,27 +164,29 @@ def extract_dataset(records, output, model_path):
 def main():
     """Run image checks, optionally download the detector, then extract features."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--images", type=Path, default=ROOT / "data/images")
+    parser.add_argument("--images", type=Path, default=ROOT / "data",
+                        help="Root containing train/ and test/ letter folders")
     parser.add_argument("--output", type=Path, default=ROOT / "data/features.csv")
     parser.add_argument("--model", type=Path, default=ROOT / "models/hand_landmarker.task")
     parser.add_argument("--download-model", action="store_true")
     parser.add_argument("--check-only", action="store_true")
     parser.add_argument("--allow-partial", action="store_true",
-                        help="Allow missing photos for a trial run; still validate every image")
+                        help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.download_model:
         download_model(args.model)
         if not any(args.images.rglob("*.jpg")):
             return
-    records, counts, errors = check_images(args.images, allow_partial=args.allow_partial)
-    print(f"Found {len(records)} valid images; expected 1040 (4 x 26 x 10).")
-    if args.allow_partial:
-        incomplete = sum(count != 10 for count in counts.values())
-        print(f"Partial dataset mode: {incomplete} student/letter groups do not have 10 photos.")
-    if errors:
-        for message in errors:
-            print(message)
-        parser.exit(1, "Fix the collection before extracting features.\n")
+    records = []
+    for split in ("train", "test"):
+        folder = args.images / split
+        if not folder.is_dir():
+            parser.error(f"Missing image folder: {folder}")
+        rows, _, errors = check_images(folder, allow_partial=True)
+        if errors:
+            parser.exit(1, f"{folder}: " + "\n".join(errors) + "\n")
+        print(f"{split}: {len(rows)} valid images")
+        records.extend(rows)
     if not args.check_only:
         extract_dataset(records, args.output, args.model)
 
