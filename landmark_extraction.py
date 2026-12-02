@@ -5,10 +5,10 @@ Coursework 001 for: CMP-7058A Artificial Intelligence
 Includes a State class for Task 1
 
 @author: CO2 (100564748, 100564746, 100564744, and 100564727)
-@date:   25/11/2026
+@date:   2/12/2026
 """
 
-"""Check the image collection and save one labelled row per image."""
+# Check the photos and save one row for each photo.
 
 import argparse
 import csv
@@ -20,13 +20,14 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
 STUDENT_IDS = ("100564727", "100564746", "100564744", "100564748")
+# These are the landmark column names in the CSV file.
 LANDMARK_COLUMNS = [f"{axis}{i}" for i in range(21) for axis in "xyz"]
 MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
              "hand_landmarker/float16/latest/hand_landmarker.task")
 
 
 def download_model(path):
-    """Download Google's landmark detector, not an ASL classifier or dataset."""
+    # Download Google's hand model if it is not already here.
     path = Path(path)
     if path.is_file():
         return
@@ -39,7 +40,7 @@ def download_model(path):
 
 
 class LandmarkExtractor:
-    """Keep one detector in memory for a complete extraction or game session."""
+    # Use one hand detector for the full task.
 
     def __init__(self, model_path=ROOT / "models/hand_landmarker.task"):
         import mediapipe as mp
@@ -48,6 +49,7 @@ class LandmarkExtractor:
             raise FileNotFoundError("Missing hand_landmarker.task. Run "
                                     "python landmark_extraction.py --download-model")
         self.mp = mp
+        # These settings ask MediaPipe to find one hand in one image.
         options = mp.tasks.vision.HandLandmarkerOptions(
             base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)),
             running_mode=mp.tasks.vision.RunningMode.IMAGE,
@@ -58,23 +60,26 @@ class LandmarkExtractor:
         self.detector = mp.tasks.vision.HandLandmarker.create_from_options(options)
 
     def extract_rgb(self, rgb):
-        """Return x0,y0,z0,...,x20,y20,z20, or None when no hand is found."""
+        # Return 63 hand values, or None if no hand is found.
         import numpy as np
 
+        # Convert the array to an image format used by MediaPipe.
         image = self.mp.Image(image_format=self.mp.ImageFormat.SRGB,
                               data=np.ascontiguousarray(rgb, dtype=np.uint8))
         result = self.detector.detect(image)
+        # Stop here when no hand is found.
         if not result.hand_landmarks:
             return None
         return [value for point in result.hand_landmarks[0]
                 for value in (point.x, point.y, point.z)]
 
     def extract_file(self, path):
-        """Load a centred square image without flipping the hand."""
+        # Open a square photo and do not flip the hand.
         import numpy as np
         from PIL import Image, ImageOps
 
         with Image.open(path) as image:
+            # Fix the photo direction and use RGB color.
             image = ImageOps.exif_transpose(image).convert("RGB")
             if image.width != image.height:
                 raise ValueError("Use a square image cropped around the hand.")
@@ -82,7 +87,7 @@ class LandmarkExtractor:
             return self.extract_rgb(np.asarray(image))
 
     def close(self):
-        """Release the native MediaPipe detector."""
+        # Close the hand detector.
         self.detector.close()
 
     def __enter__(self):
@@ -93,7 +98,7 @@ class LandmarkExtractor:
 
 
 def check_images(image_dir, allow_partial=False):
-    """Validate images; optionally allow an incomplete collection for trial runs."""
+    # Check the photos. A small set can be used for a trial.
     from PIL import Image, ImageOps
 
     image_dir = Path(image_dir)
@@ -104,6 +109,7 @@ def check_images(image_dir, allow_partial=False):
     for path in sorted(image_dir.rglob("*")):
         if not path.is_file() or path.name.startswith("."):
             continue
+        # Read the student, sign, and photo number from the file name.
         match = pattern.fullmatch(path.name)
         if (match is None or path.parent.parent != image_dir
                 or path.parent.name != match.group(2)):
@@ -138,12 +144,13 @@ def check_images(image_dir, allow_partial=False):
 
 
 def extract_dataset(records, output, model_path):
-    """Keep failed detections as zero vectors, as required by Task 5."""
+    # Save zeros when no hand is found. Task 5 needs this.
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     failed = 0
     with LandmarkExtractor(model_path) as extractor, output.open("w", newline="") as stream:
         writer = csv.writer(stream)
+        # Write the file details first, then the landmark values.
         writer.writerow(["filename", "split", "student_id", "label", "image_sha256", "detected"]
                         + LANDMARK_COLUMNS)
         for index, (path, student, sign) in enumerate(records, 1):
@@ -162,8 +169,19 @@ def extract_dataset(records, output, model_path):
 
 
 def main():
-    """Run image checks, optionally download the detector, then extract features."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    # Check the photos, get the model if needed, and save the features.
+    parser = argparse.ArgumentParser(
+        description=(
+            '\n'
+            'Hinger Project\n'
+            'Coursework 001 for: CMP-7058A Artificial Intelligence\n'
+            '\n'
+            'Includes a State class for Task 1\n'
+            '\n'
+            '@author: CO2 (100564748, 100564746, 100564744, and 100564727)\n'
+            '@date:   25/11/2026\n'
+        )
+    )
     parser.add_argument("--images", type=Path, default=ROOT / "data",
                         help="Root containing train/ and test/ letter folders")
     parser.add_argument("--output", type=Path, default=ROOT / "data/features.csv")
@@ -178,6 +196,7 @@ def main():
         if not any(args.images.rglob("*.jpg")):
             return
     records = []
+    # Check the training and test images separately.
     for split in ("train", "test"):
         folder = args.images / split
         if not folder.is_dir():
