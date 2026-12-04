@@ -117,6 +117,7 @@ class KNNClassifier:
         rows = self._rows(X, self.n_features_in_)
         probabilities = []
         for row in rows:
+            # The row index breaks ties when neighbours are equally far away.
             distances = ((self._distance(row, sample), i) for i, sample in enumerate(self._X))
             neighbours = heapq.nsmallest(self.n_neighbors, distances)
             votes = [0.0] * len(self.classes_)
