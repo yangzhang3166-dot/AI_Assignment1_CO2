@@ -29,19 +29,7 @@ MID_GRID = [[1, 1, 0, 1, 1],
             [1, 1, 1, 0, 1],
             [1, 1, 0, 1, 1],
             [0, 1, 0, 1, 1]]
-PLAYERS = ["Alpha-beta d3", "MCTS 200", "Greedy d1", "Random"]
-
-
-class RandomAgent(Agent):
-    """Baseline player that chooses any legal move at random."""
-
-    def __init__(self, name="Random", seed=1):
-        super().__init__(name)
-        self.rng = random.Random(seed)
-
-    def next_move(self, state, mode="alphabeta"):
-        moves = state.legal_moves()
-        return self.rng.choice(moves) if moves else None
+PLAYERS = ["Alpha-beta d3", "MCTS 200"]
 
 
 class TimedPlayer:
@@ -64,10 +52,7 @@ class TimedPlayer:
 
 def make_player(name):
     """Build a fresh player for every game, so no search state is shared."""
-    if name == "Random":
-        return RandomAgent()
-    settings = {"Alpha-beta d3": ("alphabeta", 3), "Greedy d1": ("alphabeta", 1),
-                "MCTS 200": ("mcts", 3)}
+    settings = {"Alpha-beta d3": ("alphabeta", 3), "MCTS 200": ("mcts", 3)}
     if name not in settings:
         raise ValueError(f"Unknown player: {name}")
     agent = Agent(name)
@@ -105,7 +90,7 @@ def depth_experiment(max_depth=5):
 
 
 def match_experiment(board_count=50):
-    """Play every pair of players on the same boards, each going first once."""
+    """Play alpha-beta against MCTS on the same boards, each going first once."""
     boards = random_boards(board_count)
     rows = []
     for first, second in itertools.combinations(PLAYERS, 2):
@@ -145,9 +130,13 @@ def tester():
     for minimax, alphabeta in zip(rows[::2], rows[1::2]):
         assert minimax["move"] == alphabeta["move"]
         assert alphabeta["nodes"] <= minimax["nodes"]
-    random_player = make_player("Random")
-    assert random_player.next_move(State(EXAMPLE_GRID)) in State(EXAMPLE_GRID).legal_moves()
-    assert random_player.next_move(State([[0] * 5 for _ in range(5)])) is None
+    for name in PLAYERS:
+        assert make_player(name).next_move(State(EXAMPLE_GRID)) in State(EXAMPLE_GRID).legal_moves()
+    try:
+        make_player("Unknown")
+        assert False
+    except ValueError:
+        pass
     print("Experiment tests passed.")
 
 
