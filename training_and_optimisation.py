@@ -228,6 +228,7 @@ def train_and_evaluate(csv_path, data_dir, models_dir, results_dir, test_student
     training_counts = pd.Series(train_labels).value_counts().reindex(LABELS, fill_value=0)
     if training_counts.min() < 5 or set(test_labels) != set(LABELS):
         raise ValueError("Need all A-Z in test and at least 5 training examples per letter.")
+    # Reuse the same validation rows for every parameter setting.
     folds = list(StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED).split(
         train_raw, train_labels))
     manifest = cleaned[["filename", "student_id", "label"]].copy()
@@ -275,6 +276,7 @@ def train_and_evaluate(csv_path, data_dir, models_dir, results_dir, test_student
                    "fit_convergence_warnings": sum(issubclass(w.category, ConvergenceWarning) for w in caught)}
         summaries.append(summary)
 
+    # Pick the winner before looking at any test scores.
     winner = max(bundles, key=lambda name: bundles[name]["cv_macro_f1"])
     save_model(bundles[winner], models_dir / "best_model.pkl")
     for summary in summaries:
