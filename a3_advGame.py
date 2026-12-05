@@ -2,10 +2,10 @@
 Hinger Project
 Coursework 001 for: CMP-7058A Artificial Intelligence
 
-Includes a State class for Task 1
+Hand gesture controls using images or a webcam
 
 @author: CO2 (100564748, 100564746, 100564744, and 100564727)
-@date:   26/11/2026
+@date:   25/11/2026
 """
 
 import argparse
