@@ -1,6 +1,7 @@
 # Hinger with Hand Gesture Control
 
-**CMP-7058A Artificial Intelligence · Coursework 001 · Group CO2**
+**Artificial Intelligence · Coursework 001 · Group CO2**
+author: 100564748, 100564746, 100564744, and 100564727
 
 Hinger is a two-player game played on a 5 × 5 board. Players take turns removing counters to score points. You can play from the terminal or use hand gestures from a photograph or webcam snapshot to play against the AI. The project compares three game search methods and three classifiers for recognising letters A–Z.
 
