@@ -1,0 +1,8 @@
+# Python 3.12; Part 1 and the scratch k-NN implementation use only stdlib.
+numpy>=1.26,<3
+pandas>=2.2,<4
+scikit-learn>=1.4,<2
+matplotlib>=3.8,<4
+mediapipe>=0.10.14,<2
+opencv-contrib-python>=4.10,<6
+Pillow>=10,<14
