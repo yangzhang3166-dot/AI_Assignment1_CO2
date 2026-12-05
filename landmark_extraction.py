@@ -2,7 +2,7 @@
 Hinger Project
 Coursework 001 for: CMP-7058A Artificial Intelligence
 
-Includes a State class for Task 1
+Hand landmark extraction with MediaPipe
 
 @author: CO2 (100564748, 100564746, 100564744, and 100564727)
 @date:   2/12/2026
