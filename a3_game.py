@@ -1,7 +1,12 @@
-# Group: CO2
-# Student IDs: 100564727, 100564746, 100564744, 100564748
-# CMP-5058A / CMP-6058A / CMP-7058A Assignment 001
+"""
+Hinger Project
+Coursework 001 for: CMP-7058A Artificial Intelligence
 
+Game loop for human and AI players
+
+@author: CO2 (100564748, 100564746, 100564744, and 100564727)
+@date:   04/12/2026
+"""
 
 import argparse
 import time
